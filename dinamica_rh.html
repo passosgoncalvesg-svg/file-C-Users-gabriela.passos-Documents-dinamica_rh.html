@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulação de Remuneração e RH</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F0F4F7;
+        }
+        .container {
+            max-width: 1000px;
+        }
+        .item-card {
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+        }
+        .item-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .item-card.selected {
+            border-color: #20C28A; /* Verde-água */
+            background-color: #E2FBF1; /* Verde-água claro */
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-4">
+    <div class="container mx-auto bg-white p-8 rounded-xl shadow-2xl w-full">
+        <h1 class="text-3xl md:text-4xl font-bold text-center text-gray-800 mb-2">
+            Simulação de Remuneração
+        </h1>
+        <p class="text-center text-gray-600 mb-8">
+            Inovação em Remuneração e RH (Tema Verde-Água)
+        </p>
+
+        <!-- Seção de Seleção de Modo -->
+        <div id="mode-selection" class="flex flex-col md:flex-row items-center justify-center space-y-4 md:space-y-0 md:space-x-8 mb-8">
+            <button id="presenter-mode-btn" class="bg-teal-500 text-white font-semibold py-3 px-8 rounded-full shadow-lg hover:bg-teal-600 transition-all duration-200">
+                Modo Apresentador
+            </button>
+            <button id="student-mode-btn" class="bg-white text-teal-500 font-semibold py-3 px-8 rounded-full shadow-lg border-2 border-teal-500 hover:bg-gray-100 transition-all duration-200">
+                Modo Aluno
+            </button>
+        </div>
+
+        <!-- ID da Sessão (Visível em ambos os modos) -->
+        <div id="session-info" class="hidden text-center mb-6">
+            <p class="text-gray-700 font-medium">ID da Sessão: <span id="session-id" class="font-mono text-teal-600"></span></p>
+        </div>
+
+        <!-- Conteúdo do Apresentador -->
+        <div id="presenter-content" class="hidden">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">Configuração do Caso</h2>
+            <div class="bg-gray-50 p-6 rounded-xl border border-gray-200 mb-6">
+                <div class="space-y-4">
+                    <div>
+                        <label for="case-name" class="block text-gray-700 font-semibold mb-2">Nome do Cargo:</label>
+                        <input type="text" id="case-name" class="w-full px-4 py-2 border rounded-full focus:outline-none focus:ring-2 focus:ring-teal-500" placeholder="Ex: Analista de Dados Pleno">
+                    </div>
+                    <div>
+                        <label for="case-budget" class="block text-gray-700 font-semibold mb-2">Orçamento Mensal Total:</label>
+                        <input type="number" id="case-budget" class="w-full px-4 py-2 border rounded-full focus:outline-none focus:ring-2 focus:ring-teal-500" placeholder="Ex: 8000">
+                    </div>
+                    <button id="start-case-btn" class="bg-teal-500 text-white font-semibold py-2 px-6 rounded-full hover:bg-teal-600 transition-all duration-200 w-full">
+                        Iniciar Simulação
+                    </button>
+                    <button id="reset-case-btn" class="bg-red-500 text-white font-semibold py-2 px-6 rounded-full hover:bg-red-600 transition-all duration-200 w-full" disabled>
+                        Reiniciar
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex justify-center mb-6">
+                <button id="download-data-btn" class="bg-gray-500 text-white font-semibold py-2 px-6 rounded-full hover:bg-gray-600 transition-all duration-200" disabled>
+                    Baixar Dados
+                </button>
+            </div>
+
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">Pacotes de Remuneração dos Alunos</h2>
+            <div id="student-submissions-container" class="space-y-6">
+                <!-- Submissões serão injetadas aqui -->
+                <p id="no-submissions" class="text-center text-gray-500">Nenhum pacote enviado ainda...</p>
+            </div>
+        </div>
+
+        <!-- Conteúdo do Aluno -->
+        <div id="student-content" class="hidden">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 text-center">Modo Aluno</h2>
+            <div id="student-login" class="flex flex-col items-center space-y-4 mb-6">
+                <input type="text" id="student-name-input" placeholder="Digite seu nome" class="w-full max-w-sm px-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <button id="join-session-btn" class="bg-teal-500 text-white font-semibold py-2 px-6 rounded-full hover:bg-teal-600 transition-all duration-200" disabled>
+                    Entrar na Dinâmica
+                </button>
+            </div>
+
+            <div id="student-case-container" class="hidden">
+                <p class="text-center text-gray-600 mb-4">Bem-vindo, <span id="student-name-display" class="font-semibold text-teal-600"></span>!</p>
+                
+                <!-- Informações do Cenário -->
+                <div class="bg-gray-50 p-6 rounded-xl border border-gray-200 mb-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">Cenário: <span id="scenario-name">Aguardando...</span></h3>
+                    <p class="text-gray-600">Orçamento: <span class="font-semibold text-teal-600">R$ <span id="scenario-budget">0</span></span></p>
+                </div>
+
+                <!-- Itens de Remuneração -->
+                <div id="compensation-items-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    <!-- Itens serão injetados aqui -->
+                </div>
+                
+                <!-- Resumo do Pacote -->
+                <div class="bg-teal-100 p-4 rounded-xl border border-teal-200 flex justify-between items-center font-bold">
+                    <span>Custo do Pacote: R$ <span id="package-cost">0</span></span>
+                    <button id="submit-package-btn" class="bg-teal-500 text-white py-2 px-4 rounded-full hover:bg-teal-600 transition-all duration-200" disabled>
+                        Enviar Pacote
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Scripts do Firebase -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables provided by the Canvas environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        
+        let app, db, auth;
+        let userId = null;
+        let isPresenter = false;
+        let userName = '';
+        let currentPackage = { items: [], totalCost: 0 };
+        let currentBudget = 0;
+
+        // Itens de remuneração para a dinâmica
+        const compensationItems = [
+            { id: 'salary-base', name: 'Salário Base (R$ 5.000)', cost: 5000, type: 'mandatory' },
+            { id: 'health-plan', name: 'Plano de Saúde (R$ 500)', cost: 500, type: 'benefit' },
+            { id: 'dental-plan', name: 'Plano Odontológico (R$ 150)', cost: 150, type: 'benefit' },
+            { id: 'transport-voucher', name: 'Vale-Transporte (R$ 200)', cost: 200, type: 'benefit' },
+            { id: 'meal-voucher', name: 'Vale-Refeição (R$ 800)', cost: 800, type: 'benefit' },
+            { id: 'gym-pass', name: 'Gympass (R$ 100)', cost: 100, type: 'benefit' },
+            { id: 'plr', name: 'Participação nos Lucros (PLR) - Estimado (R$ 1.000)', cost: 1000, type: 'variable' },
+            { id: 'flex-hours', name: 'Horário Flexível', cost: 0, type: 'non-financial' }
+        ];
+
+        // --- Inicialização do Firebase e Autenticação ---
+        async function initializeFirebase() {
+            try {
+                if (Object.keys(firebaseConfig).length === 0) {
+                    console.error("Firebase config is missing. App cannot function without it.");
+                    return;
+                }
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                
+                onAuthStateChanged(auth, async (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        console.log("Usuário autenticado:", userId);
+                        document.getElementById('session-id').textContent = userId;
+                        document.getElementById('join-session-btn').disabled = false;
+                    } else {
+                        if (initialAuthToken) {
+                            await signInWithCustomToken(auth, initialAuthToken);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error("Erro ao inicializar o Firebase ou autenticar:", error);
+            }
+        }
+        
+        window.onload = initializeFirebase;
+
+        // --- Funções de UI e Lógica ---
+
+        function showCustomModal(message) {
+            const customModal = document.createElement('div');
+            customModal.innerHTML = `
+                <div class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center z-50">
+                    <div class="bg-white p-8 rounded-lg shadow-xl max-w-sm mx-auto text-center">
+                        <p class="text-lg text-gray-700 mb-4">${message}</p>
+                        <div class="flex justify-end">
+                            <button class="px-4 py-2 bg-teal-500 text-white rounded-lg hover:bg-teal-600" onclick="this.parentElement.parentElement.parentElement.remove()">OK</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(customModal);
+        }
+
+        function setPresenterMode() {
+            isPresenter = true;
+            document.getElementById('mode-selection').classList.add('hidden');
+            document.getElementById('presenter-content').classList.remove('hidden');
+            document.getElementById('session-info').classList.remove('hidden');
+            setupPresenterListener();
+        }
+
+        function setStudentMode() {
+            isPresenter = false;
+            document.getElementById('mode-selection').classList.add('hidden');
+            document.getElementById('student-content').classList.remove('hidden');
+            document.getElementById('session-info').classList.remove('hidden');
+            // O listener do aluno é iniciado após o login
+        }
+
+        async function joinSession() {
+            userName = document.getElementById('student-name-input').value;
+            if (!userName) {
+                showCustomModal("Por favor, digite seu nome para entrar.");
+                return;
+            }
+            document.getElementById('student-login').classList.add('hidden');
+            document.getElementById('student-case-container').classList.remove('hidden');
+            document.getElementById('student-name-display').textContent = userName;
+            setupStudentListener();
+        }
+
+        // --- Lógica do Apresentador ---
+        async function setupPresenterListener() {
+            const scenarioDocRef = doc(db, `artifacts/${appId}/public/data/scenarios`, 'currentScenario');
+            onSnapshot(scenarioDocRef, (docSnap) => {
+                const scenarioData = docSnap.data();
+                if (scenarioData && scenarioData.status === 'active') {
+                    document.getElementById('case-name').value = scenarioData.name;
+                    document.getElementById('case-budget').value = scenarioData.budget;
+                    document.getElementById('start-case-btn').disabled = true;
+                    document.getElementById('reset-case-btn').disabled = false;
+                    document.getElementById('download-data-btn').disabled = false;
+                    setupSubmissionsListener();
+                } else {
+                    document.getElementById('start-case-btn').disabled = false;
+                    document.getElementById('reset-case-btn').disabled = true;
+                    document.getElementById('download-data-btn').disabled = true;
+                }
+            });
+        }
+        
+        async function setupSubmissionsListener() {
+             const submissionsColRef = collection(db, `artifacts/${appId}/public/data/submissions`);
+             onSnapshot(submissionsColRef, (querySnapshot) => {
+                 const submissions = querySnapshot.docs.map(doc => doc.data());
+                 renderPresenterSubmissions(submissions);
+             });
+        }
+        
+        function renderPresenterSubmissions(submissions) {
+            const submissionsContainer = document.getElementById('student-submissions-container');
+            submissionsContainer.innerHTML = '';
+            if (submissions.length === 0) {
+                 document.getElementById('no-submissions').classList.remove('hidden');
+                 return;
+            }
+            document.getElementById('no-submissions').classList.add('hidden');
+
+            submissions.forEach(submission => {
+                const submissionDiv = document.createElement('div');
+                submissionDiv.className = 'bg-white p-6 rounded-xl border border-gray-300 shadow-md';
+                submissionDiv.innerHTML = `
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">${submission.userName}</h3>
+                    <p class="font-bold text-gray-700 mb-4">Custo Total: R$ ${submission.totalCost.toLocaleString('pt-BR')}</p>
+                    <ul class="list-disc list-inside space-y-1">
+                        ${submission.items.map(item => `<li class="text-gray-600">${item.name}</li>`).join('')}
+                    </ul>
+                `;
+                submissionsContainer.appendChild(submissionDiv);
+            });
+        }
+
+        async function startCase() {
+            const caseName = document.getElementById('case-name').value;
+            const caseBudget = document.getElementById('case-budget').value;
+            if (!caseName || !caseBudget) {
+                showCustomModal("Por favor, preencha o nome do cargo e o orçamento.");
+                return;
+            }
+            const scenarioDocRef = doc(db, `artifacts/${appId}/public/data/scenarios`, 'currentScenario');
+            await setDoc(scenarioDocRef, {
+                name: caseName,
+                budget: parseInt(caseBudget, 10),
+                status: 'active'
+            });
+        }
+        
+        async function resetCase() {
+            const scenarioDocRef = doc(db, `artifacts/${appId}/public/data/scenarios`, 'currentScenario');
+            await setDoc(scenarioDocRef, { status: 'inactive' });
+             // Limpar as submissões
+             const submissionsColRef = collection(db, `artifacts/${appId}/public/data/submissions`);
+             const querySnapshot = await getDocs(submissionsColRef);
+             querySnapshot.forEach(async (doc) => {
+                 await deleteDoc(doc.ref);
+             });
+        }
+
+        // --- Funções de Lógica do Aluno ---
+        async function setupStudentListener() {
+            const scenarioDocRef = doc(db, `artifacts/${appId}/public/data/scenarios`, 'currentScenario');
+            onSnapshot(scenarioDocRef, (docSnap) => {
+                const scenarioData = docSnap.data();
+                if (scenarioData && scenarioData.status === 'active') {
+                    document.getElementById('scenario-name').textContent = scenarioData.name;
+                    document.getElementById('scenario-budget').textContent = scenarioData.budget.toLocaleString('pt-BR');
+                    currentBudget = scenarioData.budget;
+                    renderCompensationItems();
+                    document.getElementById('submit-package-btn').disabled = false;
+                } else {
+                    document.getElementById('scenario-name').textContent = 'Aguardando...';
+                    document.getElementById('scenario-budget').textContent = '0';
+                    document.getElementById('compensation-items-container').innerHTML = '';
+                    document.getElementById('submit-package-btn').disabled = true;
+                    document.getElementById('package-cost').textContent = '0';
+                    currentPackage = { items: [], totalCost: 0 };
+                }
+            });
+        }
+
+        function renderCompensationItems() {
+            const container = document.getElementById('compensation-items-container');
+            container.innerHTML = '';
+            compensationItems.forEach(item => {
+                const isMandatory = item.type === 'mandatory';
+                const card = document.createElement('div');
+                card.id = `item-${item.id}`;
+                card.className = `item-card p-4 rounded-lg border-2 border-gray-300 ${isMandatory ? 'selected' : ''}`;
+                card.innerHTML = `
+                    <h4 class="font-bold text-lg text-gray-800">${item.name}</h4>
+                    <p class="text-sm text-gray-600">Custo: R$ ${item.cost.toLocaleString('pt-BR')}</p>
+                `;
+
+                if (!isMandatory) {
+                    card.addEventListener('click', () => toggleItem(item));
+                }
+
+                container.appendChild(card);
+            });
+            // O item obrigatório é selecionado por padrão
+            toggleItem(compensationItems[0], true);
+        }
+
+        function toggleItem(item, forceSelect = false) {
+            const card = document.getElementById(`item-${item.id}`);
+            const isSelected = currentPackage.items.some(i => i.id === item.id);
+            if (isSelected && !forceSelect) {
+                currentPackage.items = currentPackage.items.filter(i => i.id !== item.id);
+                currentPackage.totalCost -= item.cost;
+                card.classList.remove('selected');
+            } else if (!isSelected && !item.type === 'mandatory') {
+                if (currentPackage.totalCost + item.cost > currentBudget) {
+                     showCustomModal(`Custo total excede o orçamento de R$ ${currentBudget.toLocaleString('pt-BR')}!`);
+                     return;
+                }
+                currentPackage.items.push(item);
+                currentPackage.totalCost += item.cost;
+                card.classList.add('selected');
+            }
+             if(forceSelect && !isSelected){
+                currentPackage.items.push(item);
+                currentPackage.totalCost += item.cost;
+                card.classList.add('selected');
+             }
+
+            document.getElementById('package-cost').textContent = currentPackage.totalCost.toLocaleString('pt-BR');
+        }
+
+        async function submitPackage() {
+            if (!userId) {
+                showCustomModal("Você precisa estar logado para enviar.");
+                return;
+            }
+            if (currentPackage.totalCost > currentBudget) {
+                showCustomModal(`O custo do seu pacote (${currentPackage.totalCost.toLocaleString('pt-BR')}) excede o orçamento de R$ ${currentBudget.toLocaleString('pt-BR')}.`);
+                return;
+            }
+            const submissionDocRef = doc(db, `artifacts/${appId}/public/data/submissions`, userId);
+            try {
+                await setDoc(submissionDocRef, {
+                    userId: userId,
+                    userName: userName,
+                    totalCost: currentPackage.totalCost,
+                    items: currentPackage.items,
+                    timestamp: new Date().toISOString()
+                });
+                document.getElementById('submit-package-btn').disabled = true;
+                showCustomModal("Pacote de remuneração enviado com sucesso!");
+            } catch (e) {
+                console.error("Erro ao enviar pacote:", e);
+                showCustomModal("Erro ao enviar pacote: " + e.message);
+            }
+        }
+
+        async function downloadData() {
+            try {
+                // Pega a referência para a coleção de submissões
+                const submissionsColRef = collection(db, `artifacts/${appId}/public/data/submissions`);
+                // Obtém todos os documentos da coleção
+                const querySnapshot = await getDocs(submissionsColRef);
+                
+                // Converte os documentos em um array de objetos JavaScript
+                const submissionsData = [];
+                querySnapshot.forEach(doc => {
+                    submissionsData.push(doc.data());
+                });
+
+                // Converte o array em uma string JSON formatada para leitura
+                const jsonString = JSON.stringify(submissionsData, null, 2);
+                
+                // Cria um Blob (objeto de dados imutável) a partir da string JSON
+                const blob = new Blob([jsonString], { type: 'application/json' });
+                
+                // Cria um link temporário para o download
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'dados-remuneracao.json';
+                
+                // Adiciona o link ao corpo do documento e o "clica" para iniciar o download
+                document.body.appendChild(a);
+                a.click();
+                
+                // Limpa o link e o URL do Blob para liberar memória
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                showCustomModal("Dados baixados com sucesso!");
+
+            } catch (error) {
+                console.error("Erro ao baixar os dados:", error);
+                showCustomModal("Erro ao baixar os dados: " + error.message);
+            }
+        }
+
+
+        // --- Event Listeners para os botões de UI ---
+        document.getElementById('presenter-mode-btn').addEventListener('click', setPresenterMode);
+        document.getElementById('student-mode-btn').addEventListener('click', setStudentMode);
+        document.getElementById('join-session-btn').addEventListener('click', joinSession);
+        document.getElementById('start-case-btn').addEventListener('click', startCase);
+        document.getElementById('reset-case-btn').addEventListener('click', resetCase);
+        document.getElementById('submit-package-btn').addEventListener('click', submitPackage);
+        document.getElementById('download-data-btn').addEventListener('click', downloadData);
+
+    </script>
+    <script type="module" src="https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"></script>
+    <script type="module" src="https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"></script>
+</body>
+</html>
